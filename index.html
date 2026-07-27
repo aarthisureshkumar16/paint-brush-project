@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Interactive Paint Brush</title>
+<style>
+body {
+    text-align: center;
+    font-family: Arial;
+    background: #cce6ff;
+}
+canvas {
+    background: white;
+    border: 2px solid #999;
+    cursor: crosshair;
+}
+</style>
+</head>
+<body>
+
+<h2>🎨 Draw with the Brush</h2>
+
+<label>
+    Color:
+    <input type="color" id="color" value="#8B4513">
+</label>
+
+<label>
+    Size:
+    <input type="range" id="size" min="2" max="40" value="8">
+</label>
+
+<button id="eraserBtn">Eraser</button>
+<button id="undoBtn">Undo</button>
+<button id="saveBtn">Save as PNG</button>
+<button id="clearBtn">Clear</button>
+
+<br><br>
+
+<canvas id="canvas" width="700" height="450"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const color = document.getElementById("color");
+const size = document.getElementById("size");
+const eraserBtn = document.getElementById("eraserBtn");
+const undoBtn = document.getElementById("undoBtn");
+const saveBtn = document.getElementById("saveBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+let painting = false;
+let erasing = false;
+let history = [];
+
+ctx.lineCap = "round";
+
+function saveState() {
+    history.push(canvas.toDataURL());
+    if (history.length > 20) history.shift();
+}
+
+canvas.onmousedown = (e) => {
+    painting = true;
+    saveState();
+    draw(e);
+};
+
+canvas.onmouseup = () => {
+    painting = false;
+    ctx.beginPath();
+};
+
+canvas.onmouseleave = () => {
+    painting = false;
+    ctx.beginPath();
+};
+
+canvas.onmousemove = draw;
+
+function draw(e) {
+    if (!painting) return;
+
+    const rect = canvas.getBoundingClientRect();
+
+    ctx.lineWidth = size.value;
+    ctx.strokeStyle = erasing ? "#ffffff" : color.value;
+
+    ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+}
+
+eraserBtn.onclick = () => {
+    erasing = !erasing;
+    eraserBtn.textContent = erasing ? "Eraser (On)" : "Eraser";
+};
+
+undoBtn.onclick = () => {
+    if (history.length === 0) return;
+
+    const img = new Image();
+    img.src = history.pop();
+
+    img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+    };
+};
+
+saveBtn.onclick = () => {
+    const link = document.createElement("a");
+    link.download = "my-painting.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+};
+
+clearBtn.onclick = () => {
+    saveState();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+};
+</script>
+
+</body>
+</html>
